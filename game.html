@@ -5,6 +5,8 @@
 <title>Button Tray 3D</title>
 <meta name="claude:search" content="Button Burst is a 3D block puzzle with 1,200 levels and a daily challenge. Drag shapes made of 3D sewing buttons onto a wooden tray and clear rows or columns to reach each level's goal.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preload" as="image" href="home.jpg">
+<link rel="preload" as="image" href="game.jpg">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
 <style>
 :root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);color-scheme:dark}
@@ -162,7 +164,7 @@ function button(c){
 function resize(){
  const w=$('view').clientWidth,h=$('view').clientHeight;if(!w||!h)return;
  gl.setSize(w,h);cam.aspect=w/h;
- const d=Math.max(16,9.8/(.728*cam.aspect));
+ const d=Math.max(19,11.5/(.728*cam.aspect));
  cam.position.set(0,d*.84,d*.54+1.3);cam.lookAt(0,0,1.3);cam.updateProjectionMatrix();
 }
 addEventListener('resize',resize);
@@ -362,6 +364,7 @@ $('back').onclick=()=>$('set').classList.remove('on');
  gl.render(scene,cam);
 })();
 start(save.max);showHome();
+addEventListener('load',()=>[1,2,3,4,5].forEach(i=>{new Image().src=`room${i}.jpg`}));
 </script>
 </body>
 </html>
