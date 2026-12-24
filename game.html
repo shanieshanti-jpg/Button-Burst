@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Button Tray 3D</title>
+<meta name="claude:search" content="Button Burst is a 3D block puzzle with 1,200 levels and a daily challenge. Drag shapes made of 3D sewing buttons onto a wooden tray and clear rows or columns to reach each level's goal.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:linear-gradient(#24586a,#122c3c);color:#fff8e8;font:500 16px Fredoka,system-ui,sans-serif;user-select:none;-webkit-user-select:none;overflow:hidden}
+#app{height:100%;display:flex;flex-direction:column;max-width:560px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px}
+h1{font-size:22px;margin:0;text-align:center}
+button{font:700 16px Fredoka,system-ui,sans-serif;border:0;border-radius:14px;padding:10px 16px;background:#ffc857;color:#3a2606;box-shadow:0 4px 0 #b9831f}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #b9831f}
+button:disabled{background:#51707a;color:#c3d3d6;box-shadow:0 4px 0 #35505a}
+#goal{text-align:center;font-size:18px}
+#view{flex:1;min-height:0;touch-action:none}
+canvas{display:block}
+.over{position:fixed;inset:0;background:#0d2330f2;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:env(safe-area-inset-top,16px) 16px 16px;z-index:5;text-align:center}
+.on{display:flex}
+#grid{display:grid;grid-template-columns:repeat(5,58px);gap:12px}
+#grid button{padding:8px 0;height:58px}
+small{display:block;font-size:11px;min-height:13px}
+header{background:#0d2a38cc;border-radius:0 0 22px 22px;box-shadow:0 6px 18px #0006}
+#goal{margin:10px auto 0;padding:6px 18px;border-radius:20px;border:2px solid #ffffff33;background:linear-gradient(90deg,#1f8a70 var(--p,0%),#0d2a38 var(--p,0%))}
+#home{background:linear-gradient(#14082e66,#14082e22 45%,#14082ecc),url(home.jpg) center/cover #1b1442;gap:18px;justify-content:flex-end;padding-bottom:8vh}
+#logo{margin-bottom:auto!important;margin-top:7vh!important}
+#streak{background:#1b1442cc;padding:6px 14px;border-radius:20px}
+#home #gear{position:absolute;right:14px;top:calc(14px + env(safe-area-inset-top,0px));width:52px;height:52px;padding:0;font-size:28px}
+#end{background:radial-gradient(circle,#5b3a9ef5,#140a30f8)}
+#endT{font-size:38px;color:#ffc857;margin:0}
+#end button{width:min(74vw,280px)}
+#end #cont{background:#4be08a;box-shadow:0 5px 0 #218a52;font-size:20px}
+#end #cont:disabled{background:#51707a;box-shadow:0 5px 0 #35505a}
+#home #daily:disabled{background:#51707a;color:#dce8ea;box-shadow:0 5px 0 #35505a;font-size:18px}
+#mas{display:none}
+#card{display:flex;flex-direction:column;align-items:center;gap:16px}
+#end.win{background:#1a0c30cc;gap:8px}
+.win #mas{display:block;animation:drop .7s cubic-bezier(.2,1.6,.4,1) both;margin-bottom:-22px;z-index:1}
+#end.win #endT{font-size:30px;color:#fff;padding:14px 30px;background:linear-gradient(#ff4f98,#d81b6a);clip-path:polygon(0 0,100% 0,93% 50%,100% 100%,0 100%,7% 50%);text-shadow:0 3px 0 #8a0f45}
+.win #card{width:min(86vw,340px);padding:34px 14px 24px;background:#ffeccb;border:10px solid #c9823f;border-radius:30px;box-shadow:0 12px 30px #000a;color:#5a2a05}
+.win #endP{width:100%;margin:0;padding:12px;background:#edc894;border-radius:18px;font-size:20px;font-weight:700}
+.stars{display:flex;justify-content:center;align-items:flex-end}
+.stars b{font-size:64px;color:#b89870;animation:drop .5s cubic-bezier(.2,1.8,.4,1) both}
+.stars b:nth-child(2){font-size:86px;margin-bottom:8px}
+.stars b.on{color:#ffc400;text-shadow:0 4px 0 #b86e00,0 0 18px #fff}
+.win #toMap{display:none}
+#end.win #go{background:linear-gradient(#6ee53a,#2fae10);color:#fff;font-size:30px;box-shadow:0 6px 0 #1c6b08;border:3px solid #c9823f;text-shadow:0 2px 0 #1c6b08}
+
+#coach{display:none;margin:8px 14px 0;padding:10px 14px;border-radius:16px;background:#fff8e8;color:#2a1a4a;text-align:center;border:3px solid #ffc857}
+#view{position:relative}
+#finger{display:none;position:absolute;left:50%;bottom:12%;font-size:46px;pointer-events:none;animation:slide 1.6s ease-in-out infinite}
+@keyframes slide{0%{bottom:12%;opacity:0}20%{opacity:1}80%{bottom:52%;opacity:1}100%{bottom:52%;opacity:0}}
+#logo{font-size:clamp(54px,17vw,92px);line-height:.95;margin:0;font-weight:700}
+#logo span{display:inline-block;color:#ffc857;text-shadow:0 3px 0 #e0782f,0 6px 0 #a8431f,0 14px 22px #0008;animation:drop .7s cubic-bezier(.2,1.8,.4,1) both,bob 2.4s ease-in-out infinite}
+#logo .r span{color:#ff6fb5;text-shadow:0 3px 0 #c93d86,0 6px 0 #86245a,0 14px 22px #0008}
+#home button{width:min(78vw,300px);font-size:22px;padding:16px}
+#home #daily{background:#4be0b0;box-shadow:0 5px 0 #1f8a70}
+.float{z-index:9!important;position:fixed;left:0;right:0;top:42%;text-align:center;font-size:44px;font-weight:700;color:#ffe27a;text-shadow:0 4px 0 #b8431f,0 0 24px #fff8;pointer-events:none;animation:up 1s forwards;z-index:4}
+@keyframes drop{from{opacity:0;transform:translateY(-60vh) rotate(-30deg)}}
+@keyframes bob{50%{translate:0 -7px}}
+@keyframes up{0%{opacity:0;scale:.3}25%{opacity:1;scale:1.2}100%{opacity:0;translate:0 -90px}}
+@media (prefers-reduced-motion:reduce){#logo span,.float{animation-duration:.01s;animation-iteration-count:1}.float{animation-duration:1s}}
+body{background:url(game.jpg) center/cover fixed #0f4a55}
+header{margin:10px 10px 0;padding:10px;border-radius:18px;background:linear-gradient(#ffc24d,#ee9a28)!important;border:4px solid #a85f1c;color:#5a2a05;box-shadow:inset 0 0 0 2px #ffe0a0,0 6px 14px #0007}
+.box,#goal{background:#a9641f;border-radius:12px;color:#fff;text-align:center}
+.box{width:76px;padding:6px}.box b{display:block;color:#4a2103}.box span{font-size:34px;font-weight:700}
+.mid{flex:1;text-align:center;font-weight:700;font-size:18px}
+#sc{font-size:28px;color:#fff;text-shadow:0 2px 0 #5a2a05,0 0 3px #5a2a05}
+#goal{margin:4px 0 0;padding:5px;border:0;font-size:16px}
+.side{display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:700;font-size:13px;width:66px;text-align:center}
+#pz{width:56px;height:50px;padding:0;font-size:26px;background:#35b521;color:#fff;box-shadow:0 4px 0 #1d6b10}
+#bar{position:relative;height:14px;margin:18px 30px 6px 18px;border-radius:9px;background:#6b3a12;border:3px solid #ffc24d}
+#fill{height:100%;border-radius:6px;background:#35d61f;width:0;transition:width .4s}
+#bar i{position:absolute;top:50%;translate:-50% -52%;font-style:normal;font-size:34px;line-height:1;color:#7a6a55;text-shadow:0 2px 0 #3a2606}
+#bar i.lit{color:#ffe23d}
+#coins{background:#6b3a12;color:#ffe23d;border-radius:12px;padding:2px 8px;font-size:14px;white-space:nowrap}
+#home button{width:min(78vw,300px);font-size:20px;padding:12px}
+#hardtag{color:#b00020}
+.over.on{animation:in .3s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(30px) scale(.96)}}
+#tools{display:flex;justify-content:center;gap:10px;padding:6px 8px 10px}
+#tools button{font-size:13px;padding:8px 10px;line-height:1.3}
+#tools button.sel{background:#4be08a}
+#grid{display:block;position:relative;width:300px;height:440px}
+#grid button{position:absolute;width:48px;height:42px;padding:0;border-radius:50%;line-height:1}
+#grid small{font-size:9px;min-height:0}
+#grid svg{position:absolute;inset:0}
+@media (prefers-reduced-motion:reduce){.over.on{animation:none}}
+#map h1,#pg{text-shadow:0 2px 6px #000,0 0 3px #000}
+#set,#doc{background:#100720d9}
+#set .card,#doc .card{position:relative;width:min(88vw,350px);display:flex;flex-direction:column;align-items:center;gap:14px;padding:0 16px 20px;background:#ffeccb;border:10px solid #c9823f;border-radius:30px;color:#5a2a05;margin-top:20px}
+.ribbon{margin:-30px 0 0;padding:8px 50px;font-size:32px;color:#fff;background:#f0405f;clip-path:polygon(0 0,100% 0,92% 50%,100% 100%,0 100%,8% 50%);text-shadow:0 3px 0 #8a1028}
+#set #back{position:absolute;right:-18px;top:-22px;width:46px;height:46px;padding:0;border-radius:50%;background:#e0202a;color:#fff;border:3px solid #c9823f}
+.toggles{display:flex;justify-content:space-around;width:100%;padding:12px 0;background:#edc894;border-radius:20px}
+.toggles label{display:flex;flex-direction:column;align-items:center;gap:8px;font-weight:700}
+.toggles button{width:64px;height:64px;border-radius:50%;padding:0;font-size:28px;background:#4be08a;box-shadow:0 4px 0 #218a52}
+.toggles button.off{background:#aaa;box-shadow:0 4px 0 #666;filter:grayscale(1)}
+.go{display:block;width:100%;box-sizing:border-box;padding:13px;border-radius:16px;border:3px solid #c9823f;background:linear-gradient(#6ee53a,#2fae10);color:#fff;font:700 20px Fredoka,system-ui,sans-serif;text-decoration:none;text-shadow:0 2px 0 #1c6b08}
+.mail{margin-top:-10px;user-select:text;-webkit-user-select:text}
+#set .link,#doc a{background:none;box-shadow:none;color:#8a3b25;text-decoration:underline}
+#doc .card{padding-top:12px;max-height:85%}
+#docB{overflow-y:auto;text-align:left;font-size:14px;user-select:text;-webkit-user-select:text}
+</style>
+</head>
+<body>
+
+<div id="app">
+<header><div class="box"><b>MOVES</b><span id="mv"></span></div>
+<div class="mid"><div>SCORE: <span id="sc"></span></div><div id="goal" aria-live="polite"></div></div>
+<div class="side"><span id="coins"></span><span id="title"></span><button id="pz" aria-label="Pause">II</button></div></header>
+<div id="bar"><div id="fill"></div><i style="left:66%">★</i><i style="left:83%">★</i><i style="left:100%">★</i></div>
+<div id="coach" aria-live="polite"></div>
+<div id="view"><div id="finger">👆</div></div>
+<div id="tools"><button id="ham">🔨 Hammer<br>💰 50</button><button id="shuf">🔀 Shuffle<br>💰 30</button><button id="undo">↩️ Undo<br>💰 40</button></div>
+</div>
+<div class="over on" id="home"><button id="gear" aria-label="Settings">⚙️</button><h2 id="logo" aria-label="Button Burst"></h2><button id="play">Play</button><button id="daily">Daily challenge</button><button id="levels">All levels</button></div>
+<div class="over" id="pause"><h1>Paused</h1><button id="resume">Resume</button><button id="retry">Restart</button><button id="menu">Levels</button><button id="pset">Settings</button><button id="phome">Home</button></div>
+<div class="over" id="set"><div class="card"><h1 class="ribbon">Settings</h1><button id="back" aria-label="Close">✕</button>
+<div class="toggles"><label><button id="mus" aria-label="Music on or off"></button>Music</label><label><button id="snd" aria-label="Sound on or off"></button>Sound</label><label><button id="hap" aria-label="Haptic on or off"></button>Haptic</label></div>
+<a class="go" href="mailto:murengezifelix@gmail.com?subject=Button%20Burst%20support">❓ Support</a>
+<button class="go" id="rate">★ Rate Us!</button><button class="go" id="tos">Terms of Service</button><button class="link" id="pp">Privacy Policy</button></div></div>
+<div class="over" id="doc"><div class="card"><h2 id="docT"></h2><div id="docB"></div><button class="go" id="docX">Close</button></div></div>
+<div class="over" id="map"><h1>Levels</h1><div id="grid"></div><div><button id="prev">Back</button> <span id="pg"></span> <button id="next">Next</button></div><button id="toHome">Home</button></div>
+<div class="over" id="end"><h1 id="endT"></h1><svg id="mas" viewBox="0 0 220 160" width="220" aria-hidden="true"><text x="0" y="120" font-size="52">🎺</text><g transform="translate(220 0) scale(-1 1)"><text x="0" y="120" font-size="52">🎺</text></g><circle cx="110" cy="96" r="60" fill="#ff5fa8" stroke="#c22d74" stroke-width="6"/><circle cx="110" cy="96" r="46" fill="#ff86c0"/><path d="M76 44L68 8l24 18L110 2l18 24 24-18-8 36z" fill="#ffd23d" stroke="#b97a10" stroke-width="4"/><circle cx="92" cy="84" r="9" fill="#2a1030"/><circle cx="128" cy="84" r="9" fill="#2a1030"/><circle cx="95" cy="81" r="3" fill="#fff"/><circle cx="131" cy="81" r="3" fill="#fff"/><path d="M86 108q24 34 48 0z" fill="#7a1240"/></svg><div id="card"><p id="endP"></p><button id="cont"></button><button id="go"></button><button id="toMap">Levels</button></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),TOTAL=1200,N=8;
+const COL=[0xff5d5d,0xffa62b,0x35c48d,0x3d9bff,0xa873f0,0xff6fb5],STONE=0x8a8580;
+const SH=['1','11','111','1111','1/1','1/1/1','1/1/1/1','11/11','111/111/111','11/10','11/01','10/11','01/11','100/100/111','001/001/111','111/010','010/111','110/011','011/110','111/111'].map(s=>s.split('/').flatMap((r,y)=>[...r].flatMap((v,x)=>v==='1'?[[x,y]]:[])));
+let save={max:1,stars:{},coins:200};
+const isHard=n=>(n-1)%18>=15;
+let revives=0,reward=0,limit=0,score=0;
+const outOfMoves=()=>limit>0&&moves>=limit;
+try{save=Object.assign(save,JSON.parse(localStorage.getItem('bt3d')))}catch(e){}
+const persist=()=>{try{localStorage.setItem('bt3d',JSON.stringify(save))}catch(e){}};
+
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,1,.1,100);
+const gl=new THREE.WebGLRenderer({antialias:true,alpha:true});
+gl.setPixelRatio(Math.min(devicePixelRatio,2));gl.shadowMap.enabled=true;$('view').append(gl.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x44506a,.75));
+const sun=new THREE.DirectionalLight(0xfff1d6,.7);sun.position.set(-5,12,4);sun.castShadow=true;
+sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-9,right:9,top:11,bottom:-11});scene.add(sun);
+const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.35});
+function box(w,h,d,c,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x,y,z);m.receiveShadow=true;scene.add(m);return m}
+box(8.6,.4,8.6,0x9a5f35,0,-.25,0);
+[[9.2,.3,0,-4.45],[9.2,.3,0,4.45],[.3,8.6,-4.45,0],[.3,8.6,4.45,0]].forEach(([w,d,x,z])=>box(w,.7,d,0xc98a4f,x,-.05,z));
+const hole=new THREE.CylinderGeometry(.4,.4,.05,28);
+for(let i=0;i<64;i++){const m=new THREE.Mesh(hole,mat(0x6f4024));m.position.set(i%8-3.5,-.03,(i/8|0)-3.5);m.receiveShadow=true;scene.add(m)}
+const geo=new THREE.LatheGeometry([[0,0],[.38,0],[.46,.08],[.46,.22],[.4,.32],[.33,.32],[.28,.24],[0,.24]].map(p=>new THREE.Vector2(...p)),32);
+geo.computeVertexNormals();
+const dot=new THREE.CylinderGeometry(.065,.065,.03,12),dark=mat(0x2a2030);
+function button(c){
+ const m=new THREE.Mesh(geo,mat(c));m.castShadow=m.receiveShadow=true;
+ [-.11,.11].forEach(x=>{const d=new THREE.Mesh(dot,dark);d.position.set(x,.25,0);m.add(d)});
+ return m;
+}
+function resize(){
+ const w=$('view').clientWidth,h=$('view').clientHeight;if(!w||!h)return;
+ gl.setSize(w,h);cam.aspect=w/h;
+ const d=Math.max(16,9.8/(.728*cam.aspect));
+ cam.position.set(0,d*.84,d*.54+1.3);cam.lookAt(0,0,1.3);cam.updateProjectionMatrix();
+}
+addEventListener('resize',resize);
+
+let ac;
+const music=new Audio('music.mp3');music.loop=true;music.volume=.35;
+let mute=false,musicOff=false;try{mute=localStorage.getItem('bt3d-mute')==='1';musicOff=localStorage.getItem('bt3d-music')==='1'}catch(e){}
+const playMusic=()=>{if(!musicOff&&!document.hidden)music.play().catch(()=>{})};
+let noBuzz=false;try{noBuzz=localStorage.getItem('bt3d-haptic')==='1'}catch(e){}
+const buzz=ms=>{if(!noBuzz&&navigator.vibrate)navigator.vibrate(ms)};
+const icons=()=>{[['mus','🎵',musicOff],['snd','🔊',mute],['hap','📳',noBuzz]].forEach(([i,c,off])=>{$(i).textContent=c;$(i).classList.toggle('off',off);$(i).setAttribute('aria-pressed',!off)})};icons();
+const keep=(k,v)=>{try{localStorage.setItem(k,v?'1':'0')}catch(e){}};
+$('snd').onclick=()=>{mute=!mute;keep('bt3d-mute',mute);icons()};
+$('mus').onclick=()=>{musicOff=!musicOff;keep('bt3d-music',musicOff);icons();musicOff?music.pause():playMusic()};
+function coach(t,finger){$('coach').textContent=t;$('coach').style.display=t?'block':'none';$('finger').style.display=finger?'block':'none';resize()}
+function teach(){const g=save.games||0;if(g>1)return coach('');coach(g?'Game 2: keep space open. Clearing lines back to back makes a combo.':'Drag a shape from the bottom and drop it on the tray.',!g)}
+addEventListener('pointerup',e=>{if(e.target.id!=='mus'){playMusic();if(e.target.tagName==='BUTTON')beep(660,.07)}});
+document.addEventListener('visibilitychange',()=>document.hidden?music.pause():playMusic());
+function tone(f,t,vol,type,when=0,to){if(mute)return;try{ac=ac||new AudioContext();ac.resume();const s=ac.currentTime+when,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,s);if(to)o.frequency.exponentialRampToValueAtTime(to,s+t);g.gain.setValueAtTime(vol,s);g.gain.exponentialRampToValueAtTime(.001,s+t);o.connect(g).connect(ac.destination);o.start(s);o.stop(s+t)}catch(e){}}
+const sfxPlace=()=>{tone(420,.09,.25,'triangle',0,160);tone(1300,.03,.08,'square')};
+const sfxClear=c=>[0,4,7,12,16].forEach((n,i)=>tone(523*2**((n+Math.min(c,6)*2)/12),.25,.1,'sine',i*.05));
+const sfxLose=()=>[392,330,262].forEach((f,i)=>tone(f,.35,.14,'triangle',i*.18));
+function beep(f,t=.12){if(mute)return;try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.15,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+t);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+t)}catch(e){}}
+
+let level=1,grid=Array(64).fill(null),hand=[],lines,need,moves,par,combo,rand,drag,done,page=0,ghost=[],bits=[];
+const seeded=s=>()=>{s=(s+0x6D2B79F5)|0;let t=Math.imul(s^s>>>15,1|s);t^=t+Math.imul(t^t>>>7,61|t);return((t^t>>>14)>>>0)/4294967296};
+const pick=a=>a[rand()*a.length|0];
+const fits=(s,x,y)=>s.every(([a,b])=>x+a>=0&&x+a<N&&y+b>=0&&y+b<N&&!grid[(y+b)*N+x+a]);
+const room=s=>grid.some((_,i)=>fits(s,i%N,i/N|0));
+function place(i,c){const m=button(c);m.position.set(i%8-3.5,0,(i/8|0)-3.5);scene.add(m);grid[i]=m}
+function deal(){
+ const hard=isHard(level),pool=SH.slice(0,level<4?8:Math.min(SH.length,12+(level/100|0)+(hard?5:0)));
+ let tries=0;
+ do{hand=[0,1,2].map(()=>({s:pick(pool),c:pick(COL)}))}while(!(hard?hand.some(p=>room(p.s)):hand.every(p=>room(p.s)))&&++tries<30);
+ hand.forEach(build);
+}
+function build(p,n){
+ if(!p)return null;
+ p.g=new THREE.Group();
+ const w=Math.max(...p.s.map(c=>c[0])),d=Math.max(...p.s.map(c=>c[1]));
+ p.s.forEach(([x,y])=>{const m=button(p.c);m.position.set(x-w/2,0,y-d/2);p.g.add(m)});
+ home(p,n);scene.add(p.g);return p;
+}
+let pops=[],snap=null,hammer=false;
+const COST={ham:50,shuf:30,undo:40};
+function pay(k){if(save.coins<COST[k]){shout('Not enough coins');return false}save.coins-=COST[k];persist();return true}
+function setHammer(on){hammer=on;$('ham').classList.toggle('sel',on)}
+function home(p,n){p.g.position.set((n-1)*3,0,6.4);p.g.scale.setScalar(.55)}
+let daily=0,shake=0;
+const today=()=>Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5);
+const spark=new THREE.BoxGeometry(.16,.16,.16);
+function burst(x,y,z,c,n){for(let i=0;i<n;i++){const m=new THREE.Mesh(spark,new THREE.MeshBasicMaterial({color:c}));m.position.set(x,y,z);scene.add(m);bits.push({m,vx:(Math.random()-.5)*.3,vy:Math.random()*.3,vz:(Math.random()-.5)*.3,t:30+Math.random()*30|0})}}
+function shout(t){const d=document.createElement('div');d.className='float';d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),1000)}
+function showHome(){const t=today();$('daily').textContent=save.last===t?'Daily done ✓ Back tomorrow':'Daily challenge';$('daily').disabled=save.last===t;$('play').textContent='Play level '+save.max;['map','end'].forEach(i=>$(i).classList.remove('on'));$('home').classList.add('on')}
+function hud(){
+ $('title').textContent=daily?'DAILY':(isHard(level)?'HARD ':'~ ')+level+(isHard(level)?'':' ~');$('title').style.color=!daily&&isHard(level)?'#b00020':'';
+ $('mv').textContent=limit?Math.max(0,limit-moves):moves;
+ $('sc').textContent=score;
+ $('coins').textContent=`💰 ${save.coins}`;
+ $('goal').textContent=`🧵 ${Math.max(0,need-lines)} lines left`;
+ const f=score/(need*240);$('fill').style.width=Math.min(100,f*100)+'%';
+ document.querySelectorAll('#bar i').forEach((s,i)=>s.classList.toggle('lit',score>=need*(160+i*40)));
+}
+function start(n,day){
+ if(day&&save.last===day)return showHome();
+ level=n;daily=day||0;rand=seeded(daily?daily*31:n*7919);$('home').classList.remove('on');
+ grid.forEach(m=>m&&scene.remove(m));grid=Array(64).fill(null);
+ hand.forEach(p=>p&&scene.remove(p.g));drag=null;clearGhost();
+ const c=(n-1)%18,tier=Math.min(1,(n-1)/600),hard=isHard(n);revives=0;
+ need=n<4?n:4+(tier*7|0)+Math.min(2,c/5|0)+(hard?3:0);par=need*4;limit=!daily&&n>=10&&(hard||c===6||c===11)?need*(hard?4:5)+2:0;if(limit)shout(`${limit} moves!`);lines=moves=combo=score=0;done=false;snap=null;pops=[];setHammer(false);
+ let stones=n<6?0:Math.min(20,3+tier*9+c/3+(hard?6:0)|0);
+ while(stones>0){const i=rand()*64|0;const row=i/8|0,col=i%8;
+  if(!grid[i]&&[...Array(8).keys()].filter(k=>grid[row*8+k]).length<5&&[...Array(8).keys()].filter(k=>grid[k*8+col]).length<5){place(i,STONE);stones--}}
+ deal();hud();$('map').classList.remove('on');$('end').classList.remove('on');resize();teach();
+}
+function finish(win){
+ done=true;
+ if((save.games||0)<2){save.games=(save.games||0)+1;persist()}coach('');
+ const stars=score>=need*240?3:score>=need*200?2:1;
+ if(!win)sfxLose();
+ reward=0;
+ if(win){reward=daily?(save.last===daily?0:100):save.stars[level]?5:20+stars*10+(isHard(level)?50:0);save.coins+=reward;hud()}
+ const price=100*(revives+1);
+ $('cont').style.display=win?'none':'';$('cont').disabled=save.coins<price;
+ $('cont').textContent=save.coins<price?`Continue needs 💰 ${price}`:`Continue • 💰 ${price}`;
+ if(win){for(let i=0;i<8;i++)burst((Math.random()-.5)*8,2,(Math.random()-.5)*8,COL[i%6],14);[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.3),i*110))}
+ if(win&&daily){save.last=daily;persist()}
+ else if(win){save.stars[level]=Math.max(stars,save.stars[level]||0);save.max=Math.max(save.max,Math.min(TOTAL,level+1));persist()}
+ $('endT').textContent=win?'Level complete':outOfMoves()?'Out of moves':'No room left';
+ $('endP').textContent=win?'★'.repeat(stars)+'☆'.repeat(3-stars)+`  +💰 ${reward}`:`You have 💰 ${save.coins}. ${outOfMoves()?'Continue for 5 more moves.':'Continue to clear 3 rows and get new shapes.'}`;
+ const nx=win&&!daily&&level<TOTAL;
+ $('go').textContent=win&&daily?'Home':nx?'Next level':'Play again';
+ $('go').onclick=()=>win&&daily?showHome():start(nx?level+1:level,daily);
+ $('end').classList.toggle('win',win);
+ if(win){$('endT').textContent='Level Completed!';$('go').textContent='Continue';
+  $('endP').innerHTML=`<span class="stars">${[0,1,2].map(i=>`<b class="${i<stars?'on':''}" style="animation-delay:${.7+i*.25}s">★</b>`).join('')}</span><span>+💰 ${reward}</span>`}
+ setTimeout(()=>{if(done)$('end').classList.add('on')},600);
+}
+const ray=new THREE.Raycaster(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),0),v=new THREE.Vector2();
+function point(e,lift){
+ const r=gl.domElement.getBoundingClientRect();
+ v.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-lift-r.top)/r.height*2+1);
+ ray.setFromCamera(v,cam);return ray.ray.intersectPlane(plane,new THREE.Vector3());
+}
+function clearGhost(){ghost.forEach(m=>scene.remove(m));ghost=[]}
+$('view').onpointerdown=e=>{
+ if(drag||done)return;const q=point(e,0);
+ if(hammer&&q){const x=Math.round(q.x+3.5),y=Math.round(q.z+3.5),i=y*8+x;
+  if(x>=0&&x<8&&y>=0&&y<8&&grid[i]&&pay('ham')){burst(x-3.5,.4,y-3.5,grid[i].material.color,14);scene.remove(grid[i]);grid[i]=null;snap=null;setHammer(false);sfxPlace();hud()}return}
+ if(!q||q.z<4.6)return;
+ const n=Math.max(0,Math.min(2,Math.round(q.x/3)+1));
+ if(hand[n]){drag={n,at:null};$('view').setPointerCapture(e.pointerId);move(e)}
+};
+function move(e){
+ if(!drag)return;
+ const p=hand[drag.n],q=point(e,e.pointerType==='touch'?80:0);if(!q)return;
+ p.g.scale.setScalar(1);p.g.position.set(q.x,.8,q.z);
+ const c=p.g.children[0].position,[a,b]=p.s[0];
+ const x=Math.round(q.x+c.x+3.5)-a,y=Math.round(q.z+c.z+3.5)-b;
+ clearGhost();drag.at=fits(p.s,x,y)?[x,y]:null;
+ if(drag.at)p.s.forEach(([a,b])=>{const m=button(p.c);m.material.transparent=true;m.material.opacity=.4;m.position.set(x+a-3.5,0,y+b-3.5);scene.add(m);ghost.push(m)});
+}
+function drop(e){
+ if(!drag)return;const {n,at}=drag,p=hand[n];drag=null;clearGhost();
+ if(!at||e.type==='pointercancel')return home(p,n);
+ const [x,y]=at;
+ snap={grid:grid.map(m=>m&&m.material.color.getHex()),hand:hand.map(q=>q&&{s:q.s,c:q.c}),lines,moves,score,combo};
+ p.s.forEach(([a,b])=>{const i=(y+b)*8+x+a;place(i,p.c);pops.push({m:grid[i],t:0})});
+ scene.remove(p.g);hand[n]=null;moves++;sfxPlace();
+ if((save.games||0)<2){const first=!save.games;if(moves===1){coach(first?'Great! Fill a whole row or column to clear it.':'Nice. Think about where the next shapes will fit.')}if(moves===4)coach(first?'Reach the line goal at the top to win the level.':'Clear several lines at once for more stars.')}shake=.08;
+ p.s.forEach(([a,b])=>burst(x+a-3.5,.2,y+b-3.5,0xfff1c0,4));
+ const gone=new Set();let got=0;
+ for(let i=0;i<8;i++)for(const l of [[...Array(8).keys()].map(j=>i*8+j),[...Array(8).keys()].map(j=>j*8+i)])
+  if(l.every(k=>grid[k])){got++;l.forEach(k=>gone.add(k))}
+ if(got){combo++;lines+=got;sfxClear(combo);buzz(40);shake=.2+got*.1;shout(combo>1?`Combo x${combo}`:got>1?'Burst!':'Nice!');gone.forEach(k=>burst(k%8-3.5,.4,(k/8|0)-3.5,grid[k].material.color,9))}else combo=0;
+ gone.forEach(k=>{const m=grid[k];grid[k]=null;bits.push({m,vx:(Math.random()-.5)*.12,vy:.12+Math.random()*.12,vz:(Math.random()-.5)*.12,t:50})});
+ if(hand.every(h=>!h))deal();
+ score+=p.s.length*10+(got?100*got*got+50*(combo-1):0);hud();
+ if(lines>=need)finish(true);else if(outOfMoves()||!hand.some(h=>h&&room(h.s)))finish(false);
+}
+const el=$('view');el.onpointermove=move;el.onpointerup=el.onpointercancel=drop;
+const ROOMS=[['Thread Loft','#3b1f66'],['Button Garden','#145c43'],['Velvet Hall','#6b1740'],['Moonlit Studio','#14316b'],['Golden Attic','#6b4310']];
+function showMap(){
+ const r=page/5|0,[name,col]=ROOMS[r%5],pos=i=>[126+100*Math.sin((page*10+i)*.9),392-i*43];
+ $('map').style.background=`linear-gradient(#0d102055,#0d102088),url(room${r%5+1}.jpg) center/cover ${col}`;
+ document.querySelector('#map h1').textContent=`Room ${r+1}: ${name}`;
+ $('grid').innerHTML=`<svg width="300" height="440"><polyline fill="none" stroke="#ffe9b0" stroke-width="4" stroke-dasharray="8 7" points="${[...Array(10)].map((_,i)=>{const [x,y]=pos(i);return `${x+24},${y+21}`}).join(' ')}"/></svg>`;
+ for(let i=0;i<10;i++){
+  const n=page*10+i+1,b=document.createElement('button'),s=document.createElement('small'),[x,y]=pos(i);
+  b.textContent=n;s.textContent='★'.repeat(save.stars[n]||0);b.append(s);
+  b.style.left=x+'px';b.style.top=y+'px';
+  b.disabled=n>save.max;if(isHard(n)&&n<=save.max)b.style.background='#ff6b7a';
+  if(n===save.max)b.style.outline='4px solid #fff';
+  b.onclick=()=>start(n);$('grid').append(b);
+ }
+ $('pg').textContent=`${page+1} of ${TOTAL/10}`;$('end').classList.remove('on');$('map').classList.add('on');
+}
+$('prev').onclick=()=>{page=Math.max(0,page-1);showMap()};
+$('next').onclick=()=>{page=Math.min(TOTAL/10-1,page+1);showMap()};
+$('menu').onclick=$('toMap').onclick=()=>{page=(level-1)/10|0;showMap()};
+$('retry').onclick=()=>start(level,daily);
+$('play').onclick=()=>start(save.max);
+$('daily').onclick=()=>start(120+today()%200,today());
+$('levels').onclick=()=>{page=(save.max-1)/10|0;$('home').classList.remove('on');showMap()};
+$('toHome').onclick=showHome;
+$('hap').onclick=()=>{noBuzz=!noBuzz;keep('bt3d-haptic',noBuzz);icons();buzz(40)};
+$('rate').onclick=()=>shout('Coming soon!');
+const DOCS={"terms": ["Terms of Service", "<p>Effective 24 December 2026</p><h3>The game</h3><p>Button Burst is a puzzle game for your personal, non-commercial enjoyment. By playing you accept these terms.</p><h3>Coins and boosters</h3><p>Coins are virtual, have no cash value and cannot be exchanged, sold or transferred.</p><h3>Advertising</h3><p>The app may show ads from third parties. We are not responsible for advertised products, services or websites.</p><h3>Your progress</h3><p>Progress and coins are saved on your device. Clearing app data or changing phone can erase them.</p><h3>Fair use</h3><p>Do not copy, resell or modify the game, distribute it as your own, or create fake ad views or clicks.</p><h3>No warranty</h3><p>The game is provided as it is. We may change or remove features. As far as the law allows, we are not liable for losses from using it.</p><h3>Changes and contact</h3><p>We may update these terms and will change the date above. Questions: use the Support button in Settings.</p>"], "privacy": ["Privacy Policy", "<p>Effective 24 December 2026</p><h3>Overview</h3><p>Button Burst has no user accounts. We do not ask for your name, phone number or contacts.</p><h3>Stored on your device</h3><p>Levels, stars, coins and settings are saved on your device. Clearing app data deletes them.</p><h3>Advertising</h3><p>The Android app may show ads using Google AdMob. The ad provider may collect and share your advertising ID, IP address, approximate location, device information, app activity and diagnostic data to show and measure ads and prevent fraud. Ads may be personalised where the law and your choices allow. See <a href=\"https://policies.google.com/technologies/partner-sites\" target=\"_blank\" rel=\"noopener\">how Google uses data from apps</a> and <a href=\"https://policies.google.com/privacy\" target=\"_blank\" rel=\"noopener\">Google\u2019s Privacy Policy</a>.</p><h3>Your ad choices</h3><p>You can reset or delete your advertising ID, or limit personalised ads, in your Android privacy or Google ad settings. Where the law requires consent, you will be asked for it.</p><h3>App builder and other services</h3><p>The Android app is packaged with AppCreator24, and the game may load files from GitHub Pages, Google Fonts and cdnjs. These providers may receive technical data such as your IP address.</p><h3>Children</h3><p>The game is not directed to children under 13.</p><h3>Support and deletion</h3><p>If you email us, we use your address and message only to reply. To ask us to delete them, or for any privacy question: use the Support button in Settings.</p><h3>Changes</h3><p>We will post changes on this page with a new date.</p>"]};
+const openDoc=k=>{$('docT').textContent=DOCS[k][0];$('docB').innerHTML=DOCS[k][1];$('doc').classList.add('on')};
+$('tos').onclick=()=>openDoc('terms');$('pp').onclick=()=>openDoc('privacy');
+$('docX').onclick=()=>$('doc').classList.remove('on');
+$('ham').onclick=()=>{if(done)return;if(!hammer&&save.coins<COST.ham)return shout('Not enough coins');setHammer(!hammer);if(hammer)shout('Tap a button')};
+$('shuf').onclick=()=>{if(done||drag||!pay('shuf'))return;hand.forEach(q=>q&&scene.remove(q.g));deal();snap=null;hud();sfxClear(0)};
+$('undo').onclick=()=>{if(done||drag)return;if(!snap)return shout('Nothing to undo');if(!pay('undo'))return;
+ grid.forEach(m=>m&&scene.remove(m));grid=Array(64).fill(null);snap.grid.forEach((c,i)=>{if(c!==null)place(i,c)});
+ hand.forEach(q=>q&&scene.remove(q.g));hand=snap.hand.map(build);
+ ({lines,moves,score,combo}=snap);snap=null;hud()};
+const unpause=()=>$('pause').classList.remove('on');
+$('pz').onclick=()=>{if(!done)$('pause').classList.add('on')};
+$('resume').onclick=unpause;
+$('pset').onclick=()=>$('set').classList.add('on');
+$('phome').onclick=()=>{unpause();showHome()};
+['retry','menu'].forEach(i=>$(i).addEventListener('click',unpause));
+$('cont').onclick=()=>{const price=100*(revives+1);if(save.coins<price)return;save.coins-=price;revives++;persist();
+ const stuck=!hand.some(h=>h&&room(h.s));if(outOfMoves())limit+=5;
+ if(stuck){for(let i=16;i<40;i++)if(grid[i]){burst(i%8-3.5,.4,(i/8|0)-3.5,grid[i].material.color,6);scene.remove(grid[i]);grid[i]=null}
+  hand.forEach(p=>p&&scene.remove(p.g));deal()}
+ done=false;snap=null;$('end').classList.remove('on');hud();shout('Keep going!');sfxClear(2)};
+$('gear').onclick=()=>$('set').classList.add('on');
+$('back').onclick=()=>$('set').classList.remove('on');
+[...'Button Burst'.split(' ')].forEach((w,k)=>{const line=document.createElement('div');if(k)line.className='r';[...w].forEach((c,i)=>{const s=document.createElement('span');s.textContent=c;s.style.animationDelay=(k*.35+i*.07)+'s';line.append(s)});$('logo').append(line)});
+(function loop(){
+ requestAnimationFrame(loop);
+ bits=bits.filter(b=>{b.m.position.x+=b.vx;b.m.position.y+=b.vy;b.m.position.z+=b.vz;b.vy-=.012;b.m.rotation.x+=.2;b.m.scale.multiplyScalar(.96);if(--b.t>0)return true;scene.remove(b.m);return false});
+ cam.position.x=(Math.random()-.5)*shake;shake*=.85;
+ pops=pops.filter(o=>{if(grid.indexOf(o.m)<0)return false;const k=++o.t<30?Math.exp(-o.t/8)*Math.sin(o.t*.7)*.4:0;o.m.scale.set(1+k,1-k,1+k);return o.t<30});
+ gl.render(scene,cam);
+})();
+start(save.max);showHome();
+</script>
+</body>
+</html>
