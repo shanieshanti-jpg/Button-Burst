@@ -199,7 +199,7 @@ function place(i,c){const m=button(c);m.position.set(i%8-3.5,0,(i/8|0)-3.5);scen
 function deal(){
  const hard=isHard(level),pool=SH.slice(0,level<4?8:Math.min(SH.length,12+(level/100|0)+(hard?5:0)));
  let tries=0;
- do{hand=[0,1,2].map(()=>({s:pick(pool),c:pick(COL)}))}while(!(hard?hand.some(p=>room(p.s)):hand.every(p=>room(p.s)))&&++tries<30);
+ do{hand=[0,1,2].map(()=>({s:pick(pool),c:goal==='colour'&&rand()<.4?target:pick(COL)}))}while(!(hard?hand.some(p=>room(p.s)):hand.every(p=>room(p.s)))&&++tries<30);
  hand.forEach(build);
 }
 function build(p,n){
@@ -220,12 +220,33 @@ const spark=new THREE.BoxGeometry(.16,.16,.16);
 function burst(x,y,z,c,n){for(let i=0;i<n;i++){const m=new THREE.Mesh(spark,new THREE.MeshBasicMaterial({color:c}));m.position.set(x,y,z);scene.add(m);bits.push({m,vx:(Math.random()-.5)*.3,vy:Math.random()*.3,vz:(Math.random()-.5)*.3,t:30+Math.random()*30|0})}}
 function shout(t){const d=document.createElement('div');d.className='float';d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),1000)}
 function showHome(){const t=today();$('daily').textContent=save.last===t?'Daily done ✓ Back tomorrow':'Daily challenge';$('daily').disabled=save.last===t;$('play').textContent='Play level '+save.max;['map','end'].forEach(i=>$(i).classList.remove('on'));$('home').classList.add('on')}
+let goal='lines',goalN=0,target=0,collected=0,bursts=0;
+const PAT=[(x,y)=>(x<2||x>5)&&(y<2||y>5),(x,y)=>x===y,(x,y)=>(x===3||x===4)&&y>1&&y<6,
+ (x,y)=>x>1&&x<6&&y>1&&y<6&&(x===2||x===5||y===2||y===5),(x,y)=>(y===2&&x<4)||(y===5&&x>3),
+ (x,y)=>x>1&&x<6&&y>1&&y<6&&(x+y)%2===0,(x,y)=>x===y||x+y===7,(x,y)=>(x===0||x===7)&&y>1&&y<6];
+const NAMES=['red','orange','green','blue','purple','pink'];
+function setup(n){
+ collected=bursts=0;goal=n<4?'lines':['lines','colour','stones','score','combo'][(n-4)%5];
+ const tier=Math.min(1,n/600);
+ if(n>=6){grid.forEach(m=>m&&scene.remove(m));grid=Array(64).fill(null);
+  const f=PAT[(n+(n/5|0))%PAT.length];
+  for(let i=0;i<64;i++)if(f(i%8,i/8|0))place(i,STONE)}
+ if(goal==='stones'&&n<6)goal='lines';
+ if(goal==='colour'){const c=n%6;target=COL[c];goalN=Math.min(need*2,6+(tier*8|0)+n%4)}
+ else if(goal==='score')goalN=need*170+(n%5)*40;
+ else if(goal==='combo')goalN=1+(tier*3|0)+(isHard(n)?1:0);
+ else if(goal==='stones'){goalN=stonesLeft();if(limit)limit=Math.max(limit,30)}
+ else goalN=need;
+}
+const stonesLeft=()=>grid.filter(m=>m&&m.material.color.getHex()===STONE).length;
+const left=()=>Math.max(0,goal==='stones'?stonesLeft():goalN-(goal==='colour'?collected:goal==='score'?score:goal==='combo'?bursts:lines));
+const goalText=()=>goal==='colour'?`Collect ${left()} ${NAMES[COL.indexOf(target)]}`:goal==='stones'?`Break ${left()} stones`:goal==='score'?`${left()} points to go`:goal==='combo'?`${left()} combos left`:`${left()} lines left`;
 function hud(){
  $('title').textContent=daily?'DAILY':(isHard(level)?'HARD ':'~ ')+level+(isHard(level)?'':' ~');$('title').style.color=!daily&&isHard(level)?'#b00020':'';
  $('mv').textContent=limit?Math.max(0,limit-moves):moves;
  $('sc').textContent=score;
  $('coins').textContent=`💰 ${save.coins}`;
- $('goal').textContent=`🧵 ${Math.max(0,need-lines)} lines left`;
+ $('goal').textContent=goalText();
  const f=score/(need*240);$('fill').style.width=Math.min(100,f*100)+'%';
  document.querySelectorAll('#bar i').forEach((s,i)=>s.classList.toggle('lit',score>=need*(160+i*40)));
 }
@@ -235,11 +256,11 @@ function start(n,day){
  grid.forEach(m=>m&&scene.remove(m));grid=Array(64).fill(null);
  hand.forEach(p=>p&&scene.remove(p.g));drag=null;clearGhost();
  const c=(n-1)%18,tier=Math.min(1,(n-1)/600),hard=isHard(n);revives=0;
- need=n<4?n:4+(tier*7|0)+Math.min(2,c/5|0)+(hard?3:0);par=need*4;limit=!daily&&n>=10&&(hard||c===6||c===11)?need*(hard?4:5)+2:0;if(limit)shout(`${limit} moves!`);lines=moves=combo=score=0;done=false;snap=null;pops=[];setHammer(false);
+ need=n<4?n:4+(tier*7|0)+Math.min(2,c/5|0)+(hard?3:0);par=need*4;limit=!daily&&n>=10&&(hard||c===6||c===11)?need*(hard?4:5)+2:0;lines=moves=combo=score=0;done=false;snap=null;pops=[];setHammer(false);
  let stones=n<6?0:Math.min(20,3+tier*9+c/3+(hard?6:0)|0);
  while(stones>0){const i=rand()*64|0;const row=i/8|0,col=i%8;
   if(!grid[i]&&[...Array(8).keys()].filter(k=>grid[row*8+k]).length<5&&[...Array(8).keys()].filter(k=>grid[k*8+col]).length<5){place(i,STONE);stones--}}
- deal();hud();$('map').classList.remove('on');$('end').classList.remove('on');resize();teach();
+ setup(n);deal();hud();shout(goalText());$('map').classList.remove('on');$('end').classList.remove('on');resize();teach();
 }
 function finish(win){
  done=true;
@@ -274,7 +295,7 @@ function clearGhost(){ghost.forEach(m=>scene.remove(m));ghost=[]}
 $('view').onpointerdown=e=>{
  if(drag||done)return;const q=point(e,0);
  if(hammer&&q){const x=Math.round(q.x+3.5),y=Math.round(q.z+3.5),i=y*8+x;
-  if(x>=0&&x<8&&y>=0&&y<8&&grid[i]&&pay('ham')){burst(x-3.5,.4,y-3.5,grid[i].material.color,14);scene.remove(grid[i]);grid[i]=null;snap=null;setHammer(false);sfxPlace();hud()}return}
+  if(x>=0&&x<8&&y>=0&&y<8&&grid[i]&&pay('ham')){burst(x-3.5,.4,y-3.5,grid[i].material.color,14);scene.remove(grid[i]);grid[i]=null;snap=null;setHammer(false);sfxPlace();hud();if(!left())finish(true)}return}
  if(!q||q.z<4.6)return;
  const n=Math.max(0,Math.min(2,Math.round(q.x/3)+1));
  if(hand[n]){drag={n,at:null};$('view').setPointerCapture(e.pointerId);move(e)}
@@ -292,19 +313,20 @@ function drop(e){
  if(!drag)return;const {n,at}=drag,p=hand[n];drag=null;clearGhost();
  if(!at||e.type==='pointercancel')return home(p,n);
  const [x,y]=at;
- snap={grid:grid.map(m=>m&&m.material.color.getHex()),hand:hand.map(q=>q&&{s:q.s,c:q.c}),lines,moves,score,combo};
+ snap={grid:grid.map(m=>m&&m.material.color.getHex()),hand:hand.map(q=>q&&{s:q.s,c:q.c}),lines,moves,score,combo,collected,bursts};
  p.s.forEach(([a,b])=>{const i=(y+b)*8+x+a;place(i,p.c);pops.push({m:grid[i],t:0})});
  scene.remove(p.g);hand[n]=null;moves++;sfxPlace();
- if((save.games||0)<2){const first=!save.games;if(moves===1){coach(first?'Great! Fill a whole row or column to clear it.':'Nice. Think about where the next shapes will fit.')}if(moves===4)coach(first?'Reach the line goal at the top to win the level.':'Clear several lines at once for more stars.')}shake=.08;
+ if((save.games||0)<2){const first=!save.games;if(moves===1){coach(first?'Great! Fill a whole row or column to clear it.':'Nice. Think about where the next shapes will fit.')}if(moves===4)coach(first?'Check the goal at the top. It changes from level to level.':'Clear several lines at once for more stars.')}shake=.08;
  p.s.forEach(([a,b])=>burst(x+a-3.5,.2,y+b-3.5,0xfff1c0,4));
  const gone=new Set();let got=0;
  for(let i=0;i<8;i++)for(const l of [[...Array(8).keys()].map(j=>i*8+j),[...Array(8).keys()].map(j=>j*8+i)])
   if(l.every(k=>grid[k])){got++;l.forEach(k=>gone.add(k))}
  if(got){combo++;lines+=got;sfxClear(combo);buzz(40);shake=.2+got*.1;shout(combo>1?`Combo x${combo}`:got>1?'Burst!':'Nice!');gone.forEach(k=>burst(k%8-3.5,.4,(k/8|0)-3.5,grid[k].material.color,9))}else combo=0;
- gone.forEach(k=>{const m=grid[k];grid[k]=null;bits.push({m,vx:(Math.random()-.5)*.12,vy:.12+Math.random()*.12,vz:(Math.random()-.5)*.12,t:50})});
+ if(got&&(got>1||combo>1))bursts++;
+ gone.forEach(k=>{const m=grid[k];if(m.material.color.getHex()===target)collected++;grid[k]=null;bits.push({m,vx:(Math.random()-.5)*.12,vy:.12+Math.random()*.12,vz:(Math.random()-.5)*.12,t:50})});
  if(hand.every(h=>!h))deal();
  score+=p.s.length*10+(got?100*got*got+50*(combo-1):0);hud();
- if(lines>=need)finish(true);else if(outOfMoves()||!hand.some(h=>h&&room(h.s)))finish(false);
+ if(!left())finish(true);else if(outOfMoves()||!hand.some(h=>h&&room(h.s)))finish(false);
 }
 const el=$('view');el.onpointermove=move;el.onpointerup=el.onpointercancel=drop;
 const ROOMS=[['Thread Loft','#3b1f66'],['Button Garden','#145c43'],['Velvet Hall','#6b1740'],['Moonlit Studio','#14316b'],['Golden Attic','#6b4310']];
@@ -342,7 +364,7 @@ $('shuf').onclick=()=>{if(done||drag||!pay('shuf'))return;hand.forEach(q=>q&&sce
 $('undo').onclick=()=>{if(done||drag)return;if(!snap)return shout('Nothing to undo');if(!pay('undo'))return;
  grid.forEach(m=>m&&scene.remove(m));grid=Array(64).fill(null);snap.grid.forEach((c,i)=>{if(c!==null)place(i,c)});
  hand.forEach(q=>q&&scene.remove(q.g));hand=snap.hand.map(build);
- ({lines,moves,score,combo}=snap);snap=null;hud()};
+ ({lines,moves,score,combo,collected,bursts}=snap);snap=null;hud()};
 const unpause=()=>$('pause').classList.remove('on');
 $('pz').onclick=()=>{if(!done)$('pause').classList.add('on')};
 $('resume').onclick=unpause;
